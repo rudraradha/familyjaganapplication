@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jagan\'s Family Connect</string>
+    <string name="error_title">No connection</string>
+    <string name="error_message">We couldn\'t reach Family Connect. Check your internet connection and try again.</string>
+    <string name="error_ssl_message">A secure connection could not be established, so the page was not loaded.</string>
+    <string name="retry">Retry</string>
+    <string name="exit_title">Exit app?</string>
+    <string name="exit_message">Do you want to close Jagan\'s Family Connect?</string>
+    <string name="exit_yes">Exit</string>
+    <string name="exit_no">Stay</string>
+    <string name="choose_file">Choose a file</string>
+    <string name="downloading">Downloading…</string>
+    <string name="download_complete">Download complete</string>
+    <string name="saved_to_downloads">Saved to Downloads</string>
+    <string name="download_failed">Download failed</string>
+    <string name="no_viewer">No app found to open this file. It was saved in Downloads.</string>
+    <string name="cannot_open_link">Cannot open this link</string>
+    <string name="storage_permission_needed">Storage permission is needed to save files</string>
+</resources>

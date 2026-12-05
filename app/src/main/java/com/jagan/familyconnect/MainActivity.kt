@@ -57,6 +57,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -485,23 +488,38 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun enqueueDownload(url: String, userAgent: String?, disposition: String?, mimeType: String?) {
-        try {
-            val fileName = URLUtil.guessFileName(url, disposition, mimeType)
-            val request = DownloadManager.Request(Uri.parse(url)).apply {
-                mimeType?.let { setMimeType(it) }
-                CookieManager.getInstance().getCookie(url)?.let { addRequestHeader("Cookie", it) }
-                userAgent?.let { addRequestHeader("User-Agent", it) }
-                setTitle(fileName)
-                setDescription(getString(R.string.downloading))
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDirectory(Environment.DIRECTORY_DOWNLOADS, fileName)
+        val fileName = URLUtil.guessFileName(url, disposition, mimeType)
+        val cookie = CookieManager.getInstance().getCookie(url)
+        toast(R.string.downloading)
+        Thread {
+            var conn: HttpURLConnection? = null
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                conn = c
+                c.connectTimeout = 15000
+                c.readTimeout = 30000
+                if (userAgent != null) c.setRequestProperty("User-Agent", userAgent)
+                if (cookie != null) c.setRequestProperty("Cookie", cookie)
+                if (c.responseCode !in 200..299) throw IOException("HTTP " + c.responseCode)
+                val bytes = c.inputStream.use { it.readBytes() }
+                val mime = mimeType?.takeIf { it.isNotBlank() }
+                    ?: c.contentType?.substringBefore(';')?.trim()
+                    ?: "application/octet-stream"
+                val saved = writeToDownloads(bytes, mime, fileName)
+                runOnUiThread {
+                    if (saved == null) {
+                        toast(R.string.download_failed)
+                    } else {
+                        toast(R.string.saved_to_downloads)
+                        if (mime == "application/pdf") openFile(saved, mime)
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { toast(R.string.download_failed) }
+            } finally {
+                conn?.disconnect()
             }
-            val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            downloadIds.add(dm.enqueue(request))
-            Toast.makeText(this, getString(R.string.downloading), Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            toast(R.string.download_failed)
-        }
+        }.start()
     }
 
     /** Files created in the page with JavaScript (blob: URLs) are read in the page and handed to [DownloadBridge]. */
